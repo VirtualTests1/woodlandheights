@@ -411,11 +411,11 @@ class LevelEditor {
     exportLevel() {
         const exportData = {
             settings: {
-                width: this.levelWidth,
-                height: this.levelHeight,
+                mapWidth: this.levelWidth,
+                mapHeight: this.levelHeight,
                 waterLevel: this.waterLevel,
-                playerStartY: this.playerStartY,
-                yTranslateBg: this.playerStartY
+                playerStartingYPos: this.playerStartY,
+                yTranslateBg: Math.min(0, this.playerStartY)
             },
             data: {
                 floorCollissions: this.flatten2DArray(this.floorData),
@@ -424,8 +424,8 @@ class LevelEditor {
                 spikes: this.flatten2DArray(this.spikeData),
                 slimes: this.flatten2DArray(this.slimeData),
                 flyingSlimes: this.flatten2DArray(this.flyingSlimeData),
-                trackers: this.flatten2DArray(this.trackerData),
-                ranged: this.flatten2DArray(this.rangedData),
+                trackerEnemies: this.flatten2DArray(this.trackerData),
+                rangedEnemies: this.flatten2DArray(this.rangedData),
                 movingPlatforms: this.movingPlatforms
             }
         };

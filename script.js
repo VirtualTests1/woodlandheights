@@ -129,6 +129,63 @@ function applyOverlay(alpha, color) {
     })
 }
 
+// 加载编辑器创建的自定义关卡
+function loadEditorLevel(levelIndexOrData) {
+    canvasContext.clearRect(0, 0, canvas.width, canvas.height);
+    
+    let levelData;
+    
+    if (typeof levelIndexOrData === 'number') {
+        const savedLevels = JSON.parse(localStorage.getItem('woodland_heights_editor_levels') || '[]');
+        if (levelIndexOrData < 0 || levelIndexOrData >= savedLevels.length) {
+            alert('Invalid level index!');
+            return;
+        }
+        levelData = savedLevels[levelIndexOrData];
+    } else if (typeof levelIndexOrData === 'object') {
+        levelData = levelIndexOrData;
+    } else {
+        alert('Invalid level data!');
+        return;
+    }
+    
+    if (currentLevel.paused) {
+        pause();
+    }
+    
+    currentLevel.setupCustomLevel(levelData);
+    level = 0;
+    
+    player.position.y = currentLevel.playerStartingYPos;
+    player.position.x = 20;
+    translateValues.position.y = currentLevel.yTranslateBg;
+    translateValues.position.x = 0;
+    
+    player.resurrect();
+    gsap.to('#coinBar', {
+        width: (0 + '%')
+    })
+    
+    console.log('Custom level loaded:', levelData.name || 'Unnamed');
+}
+
+// 获取编辑器保存的关卡列表
+function getEditorLevels() {
+    return JSON.parse(localStorage.getItem('woodland_heights_editor_levels') || '[]');
+}
+
+// 示例：按 F1 加载第一个编辑器关卡
+// 你可以按 F1 键来测试加载自定义关卡
+function loadFirstEditorLevel() {
+    const levels = getEditorLevels();
+    if (levels.length > 0) {
+        loadEditorLevel(0);
+        alert('Loaded: ' + (levels[0].name || 'Unnamed Level'));
+    } else {
+        alert('No editor levels found! Please create a level in the editor first.');
+    }
+}
+
 
 let savedLevel = saveManager.getCurrentLevel();
 if (savedLevel < 1) savedLevel = 1;
@@ -332,22 +389,18 @@ function animate() {
     }
 
 
-    //Player Movement
-    if (KEYS.a.pressed && player.lastKey == 'a') {
+    //Player Movement - 不使用 lastKey 来避免跳跃后方向键失效问题
+    if (KEYS.a.pressed && !player.isSliding && !player.isWallJumping) {
         player.velocity.x = -MOVEMENT_SPEED;
         player.setSprite('runLeft');
         player.direction = 'left';
 
-    } else if (KEYS.d.pressed && player.lastKey == 'd') {
+    } else if (KEYS.d.pressed && !player.isSliding && !player.isWallJumping) {
         player.velocity.x = MOVEMENT_SPEED;
         player.setSprite('runRight');
         player.direction = 'right';
 
-    } else if (player.velocity.y !== 0 && player.lastKey == 'w') {
-
-       
-    }
-    else {
+    } else if (!player.isSliding && !player.isWallJumping) {
         player.velocity.x = 0;
         switch (player.direction) {
             case 'left':
@@ -441,10 +494,19 @@ window.addEventListener('keydown', (event) => {
             if (player.isGrounded && !player.isSliding) {
                 player.isSliding = true;
                 player.slideTimer = player.slideDuration;
-                if (player.direction === 'right') {
-                    player.velocity.x = player.slideSpeed;
-                } else if (player.direction === 'left') {
+                player.currentSlideSpeed = player.slideSpeed;
+                if (KEYS.a.pressed) {
+                    player.direction = 'left';
                     player.velocity.x = -player.slideSpeed;
+                } else if (KEYS.d.pressed) {
+                    player.direction = 'right';
+                    player.velocity.x = player.slideSpeed;
+                } else {
+                    if (player.direction === 'right') {
+                        player.velocity.x = player.slideSpeed;
+                    } else if (player.direction === 'left') {
+                        player.velocity.x = -player.slideSpeed;
+                    }
                 }
             }
             KEYS.s.pressed = true

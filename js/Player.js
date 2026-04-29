@@ -44,8 +44,10 @@ class Player extends Sprite {
 
         this.isSliding = false,
         this.slideTimer = 0,
-        this.slideDuration = 30,
-        this.slideSpeed = 2.5,
+        this.slideDuration = 50,
+        this.slideSpeed = 4.5,
+        this.slideDeceleration = 0.08,
+        this.currentSlideSpeed = 0,
 
         this.isOnWall = false,
         this.wallSide = null,
@@ -168,8 +170,20 @@ class Player extends Sprite {
     updateSlide() {
         if (this.isSliding) {
             this.slideTimer--;
-            if (this.slideTimer <= 0) {
+            
+            if (this.currentSlideSpeed > 0.5) {
+                this.currentSlideSpeed -= this.slideDeceleration;
+            }
+            
+            if (this.direction === 'right') {
+                this.velocity.x = this.currentSlideSpeed;
+            } else if (this.direction === 'left') {
+                this.velocity.x = -this.currentSlideSpeed;
+            }
+            
+            if (this.slideTimer <= 0 || this.currentSlideSpeed <= 0.3) {
                 this.isSliding = false;
+                this.velocity.x = 0;
             }
         }
     }
@@ -303,6 +317,7 @@ class Player extends Sprite {
         this.canDoubleJump = true;
         this.isSliding = false;
         this.slideTimer = 0;
+        this.currentSlideSpeed = 0;
         this.isOnWall = false;
         this.wallSide = null;
         this.wallJumpCooldown = 0;

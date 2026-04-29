@@ -63,6 +63,12 @@ class Level extends Sprite {
                     this.slimes2D.push(slimesMap1.slice(i, i + this.mapWidth))
                 }
 
+                this.flyingSlimes2D.length = 0;
+                this.trackerEnemies2D.length = 0;
+                this.rangedEnemies2D.length = 0;
+                this.spikes2D.length = 0;
+                this.movingPlatformsData.length = 0;
+
                 this.initArrays();
 
                 break;
@@ -94,13 +100,100 @@ class Level extends Sprite {
                     for (let i = 0; i < slimesMap2.length; i += this.mapWidth) {
                         this.slimes2D.push(slimesMap2.slice(i, i + this.mapWidth))
                     }
+
+                    this.flyingSlimes2D.length = 0;
+                    this.trackerEnemies2D.length = 0;
+                    this.rangedEnemies2D.length = 0;
+                    this.spikes2D.length = 0;
+                    this.movingPlatformsData.length = 0;
     
                     this.initArrays();
     
                     break;
         }
+    }
 
+    setupCustomLevel(levelData) {
+        this.image.src = './img/map1.png';
+        this.levelNo = 0;
+        this.mapWidth = levelData.settings.mapWidth || 70;
+        this.mapHeight = levelData.settings.mapHeight || 40;
+        this.waterLevel = levelData.settings.waterLevel || 560;
+        this.playerStartingYPos = levelData.settings.playerStartingYPos || 370;
+        this.yTranslateBg = levelData.settings.yTranslateBg || (scaledCanvas.height - (this.mapHeight * TILE_DIM));
+
+        this.floorCollissions2D.length = 0;
+        this.platformCollissions2D.length = 0;
+        this.coins2D.length = 0;
+        this.slimes2D.length = 0;
+        this.flyingSlimes2D.length = 0;
+        this.trackerEnemies2D.length = 0;
+        this.rangedEnemies2D.length = 0;
+        this.spikes2D.length = 0;
+        this.movingPlatformsData.length = 0;
+
+        const data = levelData.data;
         
+        if (data.floorCollissions) {
+            for (let i = 0; i < data.floorCollissions.length; i += this.mapWidth) {
+                this.floorCollissions2D.push(data.floorCollissions.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.platformCollissions) {
+            for (let i = 0; i < data.platformCollissions.length; i += this.mapWidth) {
+                this.platformCollissions2D.push(data.platformCollissions.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.coins) {
+            for (let i = 0; i < data.coins.length; i += this.mapWidth) {
+                this.coins2D.push(data.coins.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.slimes) {
+            for (let i = 0; i < data.slimes.length; i += this.mapWidth) {
+                this.slimes2D.push(data.slimes.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.flyingSlimes) {
+            for (let i = 0; i < data.flyingSlimes.length; i += this.mapWidth) {
+                this.flyingSlimes2D.push(data.flyingSlimes.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.trackerEnemies) {
+            for (let i = 0; i < data.trackerEnemies.length; i += this.mapWidth) {
+                this.trackerEnemies2D.push(data.trackerEnemies.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.rangedEnemies) {
+            for (let i = 0; i < data.rangedEnemies.length; i += this.mapWidth) {
+                this.rangedEnemies2D.push(data.rangedEnemies.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.spikes) {
+            for (let i = 0; i < data.spikes.length; i += this.mapWidth) {
+                this.spikes2D.push(data.spikes.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.movingPlatforms) {
+            this.movingPlatformsData = data.movingPlatforms.map(platform => {
+                return {
+                    ...platform,
+                    velocity: platform.velocity || { x: 0, y: 0 },
+                    movingForward: platform.movingForward !== undefined ? platform.movingForward : true
+                };
+            });
+        }
+
+        this.initArrays();
+        this.loaded = true;
     }
 
     initArrays() {
