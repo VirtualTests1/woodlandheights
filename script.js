@@ -27,6 +27,12 @@ const KEYS = {
     },
     w: {
         pressed: false
+    },
+    s: {
+        pressed: false
+    },
+    ArrowDown: {
+        pressed: false
     }
 }
 
@@ -123,11 +129,70 @@ function applyOverlay(alpha, color) {
     })
 }
 
+// 加载编辑器创建的自定义关卡
+function loadEditorLevel(levelIndexOrData) {
+    canvasContext.clearRect(0, 0, canvas.width, canvas.height);
+    
+    let levelData;
+    
+    if (typeof levelIndexOrData === 'number') {
+        const savedLevels = JSON.parse(localStorage.getItem('woodland_heights_editor_levels') || '[]');
+        if (levelIndexOrData < 0 || levelIndexOrData >= savedLevels.length) {
+            alert('Invalid level index!');
+            return;
+        }
+        levelData = savedLevels[levelIndexOrData];
+    } else if (typeof levelIndexOrData === 'object') {
+        levelData = levelIndexOrData;
+    } else {
+        alert('Invalid level data!');
+        return;
+    }
+    
+    if (currentLevel.paused) {
+        pause();
+    }
+    
+    currentLevel.setupCustomLevel(levelData);
+    level = 0;
+    
+    player.position.y = currentLevel.playerStartingYPos;
+    player.position.x = 20;
+    translateValues.position.y = currentLevel.yTranslateBg;
+    translateValues.position.x = 0;
+    
+    player.resurrect();
+    gsap.to('#coinBar', {
+        width: (0 + '%')
+    })
+    
+    console.log('Custom level loaded:', levelData.name || 'Unnamed');
+}
 
-currentLevel.setupLevel(1);
-level=1;
-// player.position.y = currentLevel.playerStartingYPos;
-// translateValues.position.y = currentLevel.yTranslateBg;
+// 获取编辑器保存的关卡列表
+function getEditorLevels() {
+    return JSON.parse(localStorage.getItem('woodland_heights_editor_levels') || '[]');
+}
+
+// 示例：按 F1 加载第一个编辑器关卡
+// 你可以按 F1 键来测试加载自定义关卡
+function loadFirstEditorLevel() {
+    const levels = getEditorLevels();
+    if (levels.length > 0) {
+        loadEditorLevel(0);
+        alert('Loaded: ' + (levels[0].name || 'Unnamed Level'));
+    } else {
+        alert('No editor levels found! Please create a level in the editor first.');
+    }
+}
+
+
+let savedLevel = saveManager.getCurrentLevel();
+if (savedLevel < 1) savedLevel = 1;
+if (savedLevel > 2) savedLevel = 2;
+
+currentLevel.setupLevel(savedLevel);
+level = savedLevel;
 
 const player = new Player({
     position: {
@@ -270,14 +335,23 @@ function animate() {
 
 
     if (player.coinsCollected === currentLevel.numCoins) {
-    //if (player.coinsCollected === 3) {
-        currentLevel.loaded = false; // indicator to load new level; will only be false for a few seconds while next level loads
-        player.coinsCollected =0; //Reset for new level
+        currentLevel.loaded = false;
+
+        saveManager.markLevelCompleted(level);
+        saveManager.addCoins(currentLevel.numCoins);
+
+        player.coinsCollected =0;
 
         if(!currentLevel.loaded ) {
             setTimeout(() => {
+                level++;
+                if (level > 2) {
+                    level = 1;
+                }
+                saveManager.updateCurrentLevel(level);
+                
                 canvasContext.clearRect(0, 0, canvas.width, canvas.height);
-                currentLevel.setupLevel(++level); //TODO Make this generic!!!
+                currentLevel.setupLevel(level);
                 player.position.y = currentLevel.playerStartingYPos;
                 player.position.x = 20;
                 translateValues.position.y = currentLevel.yTranslateBg;
@@ -289,7 +363,7 @@ function animate() {
             }, 3000)
         }
        
-        playVictory(); //Only once because of smart if statement ;))
+        playVictory();
     }
 
    
@@ -315,22 +389,18 @@ function animate() {
     }
 
 
-    //Player Movement
-    if (KEYS.a.pressed && player.lastKey == 'a') {
+    //Player Movement - 不使用 lastKey 来避免跳跃后方向键失效问题
+    if (KEYS.a.pressed && !player.isSliding && !player.isWallJumping) {
         player.velocity.x = -MOVEMENT_SPEED;
         player.setSprite('runLeft');
         player.direction = 'left';
 
-    } else if (KEYS.d.pressed && player.lastKey == 'd') {
+    } else if (KEYS.d.pressed && !player.isSliding && !player.isWallJumping) {
         player.velocity.x = MOVEMENT_SPEED;
         player.setSprite('runRight');
         player.direction = 'right';
 
-    } else if (player.velocity.y !== 0 && player.lastKey == 'w') {
-
-       
-    }
-    else {
+    } else if (!player.isSliding && !player.isWallJumping) {
         player.velocity.x = 0;
         switch (player.direction) {
             case 'left':
@@ -379,13 +449,29 @@ animate();
 
 window.addEventListener('keydown', (event) => {
     switch (event.key) {
-        // --- MOvement
         case 'w':
         case 'W':
         case 'ArrowUp':
-            if (player.isGrounded) {
+            if (player.isOnWall && !player.isGrounded && player.wallJumpCooldown === 0) {
+                player.velocity.y = JUMP_FORCE * 0.9;
+                if (player.wallSide === 'right') {
+                    player.velocity.x = -MOVEMENT_SPEED * 2;
+                    player.direction = 'left';
+                } else if (player.wallSide === 'left') {
+                    player.velocity.x = MOVEMENT_SPEED * 2;
+                    player.direction = 'right';
+                }
+                player.isWallJumping = true;
+                player.wallJumpDuration = 15;
+                player.wallJumpCooldown = 20;
+                player.isOnWall = false;
+            } else if (player.isGrounded) {
                 player.velocity.y = JUMP_FORCE
                 player.isGrounded = false;
+                player.jumpsRemaining = 1;
+            } else if (player.jumpsRemaining > 0 && player.canDoubleJump) {
+                player.velocity.y = JUMP_FORCE * 0.85;
+                player.jumpsRemaining--;
             }
             KEYS.w.pressed = true
             player.lastKey = 'w'
@@ -402,7 +488,29 @@ window.addEventListener('keydown', (event) => {
             player.lastKey = 'a'
             KEYS.a.pressed = true
             break
-        // ---  Attack
+        case 's':
+        case 'S':
+        case 'ArrowDown':
+            if (player.isGrounded && !player.isSliding) {
+                player.isSliding = true;
+                player.slideTimer = player.slideDuration;
+                player.currentSlideSpeed = player.slideSpeed;
+                if (KEYS.a.pressed) {
+                    player.direction = 'left';
+                    player.velocity.x = -player.slideSpeed;
+                } else if (KEYS.d.pressed) {
+                    player.direction = 'right';
+                    player.velocity.x = player.slideSpeed;
+                } else {
+                    if (player.direction === 'right') {
+                        player.velocity.x = player.slideSpeed;
+                    } else if (player.direction === 'left') {
+                        player.velocity.x = -player.slideSpeed;
+                    }
+                }
+            }
+            KEYS.s.pressed = true
+            break
         case ' ':
 
             break
@@ -426,6 +534,11 @@ window.addEventListener('keyup', (event) => {
         case 'A':
         case 'ArrowLeft':
             KEYS.a.pressed = false
+            break
+        case 's':
+        case 'S':
+        case 'ArrowDown':
+            KEYS.s.pressed = false
             break
     }
 })

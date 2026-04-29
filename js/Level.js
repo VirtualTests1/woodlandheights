@@ -11,17 +11,25 @@ class Level extends Sprite {
         this.waterLevel = 560,
         this.playerStartingYPos = scaledCanvas.height - (this.mapHeight * TILE_DIM),
 
-        //2D Arrays
         this.floorCollissions2D = [],
         this.platformCollissions2D = [],
         this.coins2D = [],
         this.slimes2D = [],
+        this.flyingSlimes2D = [],
+        this.trackerEnemies2D = [],
+        this.rangedEnemies2D = [],
+        this.spikes2D = [],
+        this.movingPlatformsData = [],
 
-        //Object arrays
         this.collissionBlocksArray = [], 
         this.platformBlocksArray = [], 
         this.coinsArray = [], 
-        this.slimesArray = []
+        this.slimesArray = [],
+        this.flyingSlimesArray = [],
+        this.trackerEnemiesArray = [],
+        this.rangedEnemiesArray = [],
+        this.spikesArray = [],
+        this.movingPlatformsArray = []
     }
 
     setupLevel(levelNo) {
@@ -55,6 +63,12 @@ class Level extends Sprite {
                     this.slimes2D.push(slimesMap1.slice(i, i + this.mapWidth))
                 }
 
+                this.flyingSlimes2D.length = 0;
+                this.trackerEnemies2D.length = 0;
+                this.rangedEnemies2D.length = 0;
+                this.spikes2D.length = 0;
+                this.movingPlatformsData.length = 0;
+
                 this.initArrays();
 
                 break;
@@ -86,30 +100,120 @@ class Level extends Sprite {
                     for (let i = 0; i < slimesMap2.length; i += this.mapWidth) {
                         this.slimes2D.push(slimesMap2.slice(i, i + this.mapWidth))
                     }
+
+                    this.flyingSlimes2D.length = 0;
+                    this.trackerEnemies2D.length = 0;
+                    this.rangedEnemies2D.length = 0;
+                    this.spikes2D.length = 0;
+                    this.movingPlatformsData.length = 0;
     
                     this.initArrays();
     
                     break;
         }
+    }
 
+    setupCustomLevel(levelData) {
+        this.image.src = './img/map1.png';
+        this.levelNo = 0;
+        this.mapWidth = levelData.settings.mapWidth || 70;
+        this.mapHeight = levelData.settings.mapHeight || 40;
+        this.waterLevel = levelData.settings.waterLevel || 560;
+        this.playerStartingYPos = levelData.settings.playerStartingYPos || 370;
+        this.yTranslateBg = levelData.settings.yTranslateBg || (scaledCanvas.height - (this.mapHeight * TILE_DIM));
+
+        this.floorCollissions2D.length = 0;
+        this.platformCollissions2D.length = 0;
+        this.coins2D.length = 0;
+        this.slimes2D.length = 0;
+        this.flyingSlimes2D.length = 0;
+        this.trackerEnemies2D.length = 0;
+        this.rangedEnemies2D.length = 0;
+        this.spikes2D.length = 0;
+        this.movingPlatformsData.length = 0;
+
+        const data = levelData.data;
         
+        if (data.floorCollissions) {
+            for (let i = 0; i < data.floorCollissions.length; i += this.mapWidth) {
+                this.floorCollissions2D.push(data.floorCollissions.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.platformCollissions) {
+            for (let i = 0; i < data.platformCollissions.length; i += this.mapWidth) {
+                this.platformCollissions2D.push(data.platformCollissions.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.coins) {
+            for (let i = 0; i < data.coins.length; i += this.mapWidth) {
+                this.coins2D.push(data.coins.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.slimes) {
+            for (let i = 0; i < data.slimes.length; i += this.mapWidth) {
+                this.slimes2D.push(data.slimes.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.flyingSlimes) {
+            for (let i = 0; i < data.flyingSlimes.length; i += this.mapWidth) {
+                this.flyingSlimes2D.push(data.flyingSlimes.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.trackerEnemies) {
+            for (let i = 0; i < data.trackerEnemies.length; i += this.mapWidth) {
+                this.trackerEnemies2D.push(data.trackerEnemies.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.rangedEnemies) {
+            for (let i = 0; i < data.rangedEnemies.length; i += this.mapWidth) {
+                this.rangedEnemies2D.push(data.rangedEnemies.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.spikes) {
+            for (let i = 0; i < data.spikes.length; i += this.mapWidth) {
+                this.spikes2D.push(data.spikes.slice(i, i + this.mapWidth));
+            }
+        }
+
+        if (data.movingPlatforms) {
+            this.movingPlatformsData = data.movingPlatforms.map(platform => {
+                return {
+                    ...platform,
+                    velocity: platform.velocity || { x: 0, y: 0 },
+                    movingForward: platform.movingForward !== undefined ? platform.movingForward : true
+                };
+            });
+        }
+
+        this.initArrays();
+        this.loaded = true;
     }
 
     initArrays() {
-        //Clearing all the object arrays and repopulating them
         this.collissionBlocksArray.length = 0;
         this.platformBlocksArray.length = 0;
         this.coinsArray.length = 0;
         this.slimesArray.length = 0;
+        this.flyingSlimesArray.length = 0;
+        this.trackerEnemiesArray.length = 0;
+        this.rangedEnemiesArray.length = 0;
+        this.spikesArray.length = 0;
+        this.movingPlatformsArray.length = 0;
 
         this.floorCollissions2D.forEach((row, y) => {
-            row.forEach((item, x) => { //x==column index
+            row.forEach((item, x) => {
                 if (item !== 0) {
-                    //console.log("collission block")
                     this.collissionBlocksArray.push(new CollissionBlock({
                         position: {
                             x: x * 16,
-                            y: y * 16 //16=size of collission block
+                            y: y * 16
                         }
                     }))
                 }
@@ -117,8 +221,8 @@ class Level extends Sprite {
         
         })
         
-        this.platformCollissions2D.forEach((row, y) => { //looping through rows
-            row.forEach((item, x) => { //for each individual specific symbol
+        this.platformCollissions2D.forEach((row, y) => {
+            row.forEach((item, x) => {
                 if (item !== 0) {
                     this.platformBlocksArray.push(new CollissionBlock({
                         position: {
@@ -132,8 +236,8 @@ class Level extends Sprite {
         })
         
         
-        this.coins2D.forEach((row, y) => { //looping through rows
-            row.forEach((item, x) => { //for each individual specific symbol
+        this.coins2D.forEach((row, y) => {
+            row.forEach((item, x) => {
                 if (item !== 0) {
                     this.coinsArray.push(new Coin({
                         position: {
@@ -147,12 +251,61 @@ class Level extends Sprite {
             })
         })
         
-        this.slimes2D.forEach((row, y) => { //looping through rows
-            row.forEach((item, x) => { //for each individual specific symbol
+        this.slimes2D.forEach((row, y) => {
+            row.forEach((item, x) => {
                 if (item !== 0) {
                     this.slimesArray.push(createSlime(x * 16, y * 16))
                 }
             })
+        })
+
+        this.flyingSlimes2D.forEach((row, y) => {
+            row.forEach((item, x) => {
+                if (item !== 0) {
+                    this.flyingSlimesArray.push(createFlyingSlime(x * 16, y * 16))
+                }
+            })
+        })
+
+        this.trackerEnemies2D.forEach((row, y) => {
+            row.forEach((item, x) => {
+                if (item !== 0) {
+                    this.trackerEnemiesArray.push(createTrackerEnemy(x * 16, y * 16))
+                }
+            })
+        })
+
+        this.rangedEnemies2D.forEach((row, y) => {
+            row.forEach((item, x) => {
+                if (item !== 0) {
+                    this.rangedEnemiesArray.push(createRangedEnemy(x * 16, y * 16))
+                }
+            })
+        })
+
+        this.spikes2D.forEach((row, y) => {
+            row.forEach((item, x) => {
+                if (item !== 0) {
+                    this.spikesArray.push(new Spike({
+                        position: {
+                            x: x * 16,
+                            y: y * 16
+                        }
+                    }))
+                }
+            })
+        })
+
+        this.movingPlatformsData.forEach(platformData => {
+            this.movingPlatformsArray.push(new MovingPlatform({
+                position: platformData.position,
+                width: platformData.width || 64,
+                height: platformData.height || 16,
+                moveType: platformData.moveType || 'horizontal',
+                range: platformData.range || 100,
+                speed: platformData.speed || 0.5,
+                startPosition: platformData.startPosition
+            }))
         })
         
     }
@@ -163,10 +316,10 @@ class Level extends Sprite {
         else {
             canvasContext.drawImage(
                 this.image,
-                this.currentFrame * (this.image.width / this.numFrames), //x crop mark
-                0, //y crop mark
-                this.image.width / this.numFrames, //width of area to crop
-                this.image.height, //height of crop area
+                this.currentFrame * (this.image.width / this.numFrames),
+                0,
+                this.image.width / this.numFrames,
+                this.image.height,
                 this.position.x,
                 this.position.y,
                 this.width ,
@@ -177,9 +330,14 @@ class Level extends Sprite {
         this.collissionBlocksArray.forEach(collissionBlick => {
             collissionBlick.draw();
         })
-        //Draw out the platforms
         this.platformBlocksArray.forEach(platform => {
             platform.draw();
+        })
+        this.movingPlatformsArray.forEach(platform => {
+            platform.draw();
+        })
+        this.spikesArray.forEach(spike => {
+            spike.draw();
         })
         this.coinsArray.forEach(coin => {
             if(!coin.isCollected)
@@ -187,6 +345,18 @@ class Level extends Sprite {
         })
         this.slimesArray.forEach(slime => {
             slime.draw();
+        })
+        this.flyingSlimesArray.forEach(slime => {
+            slime.draw();
+        })
+        this.trackerEnemiesArray.forEach(enemy => {
+            enemy.draw();
+        })
+        this.rangedEnemiesArray.forEach(enemy => {
+            enemy.draw();
+            enemy.projectiles.forEach(projectile => {
+                if (projectile.isActive) projectile.draw();
+            });
         })
 
     }
@@ -198,15 +368,29 @@ class Level extends Sprite {
         this.collissionBlocksArray.forEach(collissionBlick => {
             collissionBlick.update();
         })
-        //Draw out the platforms
         this.platformBlocksArray.forEach(platform => {
             platform.update();
+        })
+        this.movingPlatformsArray.forEach(platform => {
+            platform.update();
+        })
+        this.spikesArray.forEach(spike => {
+            spike.update();
         })
         this.coinsArray.forEach(coin => {
             coin.update();
         })
         this.slimesArray.forEach(slime => {
             slime.update();
+        })
+        this.flyingSlimesArray.forEach(slime => {
+            slime.update();
+        })
+        this.trackerEnemiesArray.forEach(enemy => {
+            enemy.update();
+        })
+        this.rangedEnemiesArray.forEach(enemy => {
+            enemy.update();
         })
     }
 }
