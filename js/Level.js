@@ -197,6 +197,7 @@ class Level extends Sprite {
     }
 
     initArrays() {
+        this.numCoins = 0;
         this.collissionBlocksArray.length = 0;
         this.platformBlocksArray.length = 0;
         this.coinsArray.length = 0;

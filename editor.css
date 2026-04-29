@@ -1,7 +1,14 @@
+body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
 #editor-container {
     display: flex;
     flex-direction: row;
-    height: 100vh;
+    height: calc(100vh - 60px);
     gap: 10px;
     padding: 10px;
 }

@@ -364,10 +364,10 @@ class LevelEditor {
         const levelData = this.savedLevels[index];
         if (!levelData) return;
         
-        this.levelWidth = levelData.settings.width;
-        this.levelHeight = levelData.settings.height;
-        this.waterLevel = levelData.settings.waterLevel;
-        this.playerStartY = levelData.settings.playerStartY;
+        this.levelWidth = levelData.settings.mapWidth || levelData.settings.width || 70;
+        this.levelHeight = levelData.settings.mapHeight || levelData.settings.height || 40;
+        this.waterLevel = levelData.settings.waterLevel || 560;
+        this.playerStartY = levelData.settings.playerStartingYPos || levelData.settings.playerStartY || 370;
         
         document.getElementById('level-width').value = this.levelWidth;
         document.getElementById('level-height').value = this.levelHeight;
@@ -376,15 +376,49 @@ class LevelEditor {
         
         this.resizeCanvas();
         
-        this.floorData = this.unflattenTo2D(levelData.data.floor, this.levelWidth, this.levelHeight);
-        this.platformData = this.unflattenTo2D(levelData.data.platform, this.levelWidth, this.levelHeight);
-        this.coinData = this.unflattenTo2D(levelData.data.coins, this.levelWidth, this.levelHeight);
-        this.spikeData = this.unflattenTo2D(levelData.data.spikes, this.levelWidth, this.levelHeight);
-        this.slimeData = this.unflattenTo2D(levelData.data.slimes, this.levelWidth, this.levelHeight);
-        this.flyingSlimeData = this.unflattenTo2D(levelData.data.flyingSlimes, this.levelWidth, this.levelHeight);
-        this.trackerData = this.unflattenTo2D(levelData.data.trackers, this.levelWidth, this.levelHeight);
-        this.rangedData = this.unflattenTo2D(levelData.data.ranged, this.levelWidth, this.levelHeight);
-        this.movingPlatforms = levelData.data.movingPlatforms || [];
+        const data = levelData.data;
+        
+        this.floorData = this.unflattenTo2D(
+            data.floorCollissions || data.floor || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.platformData = this.unflattenTo2D(
+            data.platformCollissions || data.platform || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.coinData = this.unflattenTo2D(
+            data.coins || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.spikeData = this.unflattenTo2D(
+            data.spikes || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.slimeData = this.unflattenTo2D(
+            data.slimes || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.flyingSlimeData = this.unflattenTo2D(
+            data.flyingSlimes || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.trackerData = this.unflattenTo2D(
+            data.trackerEnemies || data.trackers || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.rangedData = this.unflattenTo2D(
+            data.rangedEnemies || data.ranged || [],
+            this.levelWidth,
+            this.levelHeight
+        );
+        this.movingPlatforms = data.movingPlatforms || [];
         
         this.hideModal('load-modal');
         this.render();
