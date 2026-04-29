@@ -94,6 +94,146 @@ function createSlime(xpos, ypos) {
     return slime;
 }
 
+function createFlyingSlime(xpos, ypos) {
+    const slime = new FlyingSlime( {
+        position: {
+            x: xpos,
+            y: ypos - 11
+        },
+        imgSrc: '../img/Slime/Idle_Left.png',
+        scale: 1.3,
+        numFrames: 4,
+        flyRange: 50,
+        flySpeed: 0.3,
+        sprites: {
+            death: {
+                spriteSrc: '../img/Slime/Death.png',
+                numFrames: 4
+            },
+            attackLeft: {
+                spriteSrc: '../img/Slime/Attack_Left.png',
+                numFrames: 5
+            },
+            attackRight: {
+                spriteSrc: '../img/Slime/Attack_Right.png',
+                numFrames: 5
+            },
+            idleLeft: {
+                spriteSrc: '../img/Slime/Idle_Left.png',
+                numFrames: 4
+            },
+            idleRight: {
+                spriteSrc: '../img/Slime/Idle_Right.png',
+                numFrames: 4
+            },
+            runLeft: {
+                spriteSrc: '../img/Slime/Idle_Left.png',
+                numFrames: 4
+            },
+            runRight: {
+                spriteSrc: '../img/Slime/Idle_Right.png',
+                numFrames: 4
+            },
+        },
+    })
+
+    return slime;
+}
+
+function createTrackerEnemy(xpos, ypos) {
+    const enemy = new TrackerEnemy( {
+        position: {
+            x: xpos,
+            y: ypos - 11
+        },
+        imgSrc: '../img/Skeleton/Walk_Left.png',
+        scale: 1.5,
+        numFrames: 13,
+        animationSpeed: 4,
+        trackRange: 200,
+        trackSpeed: 1.5,
+        sprites: {
+            death: {
+                spriteSrc: '../img/Skeleton/Death.png',
+                numFrames: 13
+            },
+            attackLeft: {
+                spriteSrc: '../img/Skeleton/Attack_Left.png',
+                numFrames: 13
+            },
+            attackRight: {
+                spriteSrc: '../img/Skeleton/Attack_Right.png',
+                numFrames: 13
+            },
+            idleLeft: {
+                spriteSrc: '../img/Skeleton/Walk_Left.png',
+                numFrames: 13
+            },
+            idleRight: {
+                spriteSrc: '../img/Skeleton/Walk_Right.png',
+                numFrames: 13
+            },
+            runLeft: {
+                spriteSrc: '../img/Skeleton/Walk_Left.png',
+                numFrames: 13
+            },
+            runRight: {
+                spriteSrc: '../img/Skeleton/Walk_Right.png',
+                numFrames: 13
+            },
+        },
+    })
+
+    return enemy;
+}
+
+function createRangedEnemy(xpos, ypos) {
+    const enemy = new RangedEnemy( {
+        position: {
+            x: xpos,
+            y: ypos - 11
+        },
+        imgSrc: '../img/Skeleton/Walk_Left.png',
+        scale: 1.5,
+        numFrames: 13,
+        animationSpeed: 4,
+        attackRange: 200,
+        attackCooldown: 90,
+        sprites: {
+            death: {
+                spriteSrc: '../img/Skeleton/Death.png',
+                numFrames: 13
+            },
+            attackLeft: {
+                spriteSrc: '../img/Skeleton/Attack_Left.png',
+                numFrames: 13
+            },
+            attackRight: {
+                spriteSrc: '../img/Skeleton/Attack_Right.png',
+                numFrames: 13
+            },
+            idleLeft: {
+                spriteSrc: '../img/Skeleton/Walk_Left.png',
+                numFrames: 13
+            },
+            idleRight: {
+                spriteSrc: '../img/Skeleton/Walk_Right.png',
+                numFrames: 13
+            },
+            runLeft: {
+                spriteSrc: '../img/Skeleton/Walk_Left.png',
+                numFrames: 13
+            },
+            runRight: {
+                spriteSrc: '../img/Skeleton/Walk_Right.png',
+                numFrames: 13
+            },
+        },
+    })
+
+    return enemy;
+}
+
 
 function randomizeDirection() {
     // generate random number 
