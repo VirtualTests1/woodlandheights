@@ -27,6 +27,12 @@ const KEYS = {
     },
     w: {
         pressed: false
+    },
+    s: {
+        pressed: false
+    },
+    ArrowDown: {
+        pressed: false
     }
 }
 
@@ -124,10 +130,12 @@ function applyOverlay(alpha, color) {
 }
 
 
-currentLevel.setupLevel(1);
-level=1;
-// player.position.y = currentLevel.playerStartingYPos;
-// translateValues.position.y = currentLevel.yTranslateBg;
+let savedLevel = saveManager.getCurrentLevel();
+if (savedLevel < 1) savedLevel = 1;
+if (savedLevel > 2) savedLevel = 2;
+
+currentLevel.setupLevel(savedLevel);
+level = savedLevel;
 
 const player = new Player({
     position: {
@@ -270,14 +278,23 @@ function animate() {
 
 
     if (player.coinsCollected === currentLevel.numCoins) {
-    //if (player.coinsCollected === 3) {
-        currentLevel.loaded = false; // indicator to load new level; will only be false for a few seconds while next level loads
-        player.coinsCollected =0; //Reset for new level
+        currentLevel.loaded = false;
+
+        saveManager.markLevelCompleted(level);
+        saveManager.addCoins(currentLevel.numCoins);
+
+        player.coinsCollected =0;
 
         if(!currentLevel.loaded ) {
             setTimeout(() => {
+                level++;
+                if (level > 2) {
+                    level = 1;
+                }
+                saveManager.updateCurrentLevel(level);
+                
                 canvasContext.clearRect(0, 0, canvas.width, canvas.height);
-                currentLevel.setupLevel(++level); //TODO Make this generic!!!
+                currentLevel.setupLevel(level);
                 player.position.y = currentLevel.playerStartingYPos;
                 player.position.x = 20;
                 translateValues.position.y = currentLevel.yTranslateBg;
@@ -289,7 +306,7 @@ function animate() {
             }, 3000)
         }
        
-        playVictory(); //Only once because of smart if statement ;))
+        playVictory();
     }
 
    
@@ -379,13 +396,29 @@ animate();
 
 window.addEventListener('keydown', (event) => {
     switch (event.key) {
-        // --- MOvement
         case 'w':
         case 'W':
         case 'ArrowUp':
-            if (player.isGrounded) {
+            if (player.isOnWall && !player.isGrounded && player.wallJumpCooldown === 0) {
+                player.velocity.y = JUMP_FORCE * 0.9;
+                if (player.wallSide === 'right') {
+                    player.velocity.x = -MOVEMENT_SPEED * 2;
+                    player.direction = 'left';
+                } else if (player.wallSide === 'left') {
+                    player.velocity.x = MOVEMENT_SPEED * 2;
+                    player.direction = 'right';
+                }
+                player.isWallJumping = true;
+                player.wallJumpDuration = 15;
+                player.wallJumpCooldown = 20;
+                player.isOnWall = false;
+            } else if (player.isGrounded) {
                 player.velocity.y = JUMP_FORCE
                 player.isGrounded = false;
+                player.jumpsRemaining = 1;
+            } else if (player.jumpsRemaining > 0 && player.canDoubleJump) {
+                player.velocity.y = JUMP_FORCE * 0.85;
+                player.jumpsRemaining--;
             }
             KEYS.w.pressed = true
             player.lastKey = 'w'
@@ -402,7 +435,20 @@ window.addEventListener('keydown', (event) => {
             player.lastKey = 'a'
             KEYS.a.pressed = true
             break
-        // ---  Attack
+        case 's':
+        case 'S':
+        case 'ArrowDown':
+            if (player.isGrounded && !player.isSliding) {
+                player.isSliding = true;
+                player.slideTimer = player.slideDuration;
+                if (player.direction === 'right') {
+                    player.velocity.x = player.slideSpeed;
+                } else if (player.direction === 'left') {
+                    player.velocity.x = -player.slideSpeed;
+                }
+            }
+            KEYS.s.pressed = true
+            break
         case ' ':
 
             break
@@ -426,6 +472,11 @@ window.addEventListener('keyup', (event) => {
         case 'A':
         case 'ArrowLeft':
             KEYS.a.pressed = false
+            break
+        case 's':
+        case 'S':
+        case 'ArrowDown':
+            KEYS.s.pressed = false
             break
     }
 })

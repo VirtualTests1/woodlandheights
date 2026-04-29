@@ -2,12 +2,6 @@
 class Player extends Sprite {
     constructor({ position, imgSrc, scale = 1, numFrames = 1, sprites }) {
         super({ position: position, imageSrc: imgSrc, scale, numFrames })
-        // this.position = { //default position
-        //     x: 330,
-        //     y:100
-        // },
-        // this.width = 50,
-        // this.height= 50,
         this.velocity = {
             x: 0,
             y: 1
@@ -20,7 +14,7 @@ class Player extends Sprite {
         },
         this.lastKey,
         this.sprites = sprites,
-        this.direction = 'right', //keep track of direction facing
+        this.direction = 'right',
         this.isAlive = true,
         this.cameraBox = {
             position: {
@@ -43,7 +37,22 @@ class Player extends Sprite {
         this.hearts = [],
         this.life = 3.00,
         this.hurtSound = new Audio ('../audio/zelda_hit.mp3'),
-        this.hurting = false //Acts as a buffer so enemy can't hit on multiple subsequent frames
+        this.hurting = false,
+
+        this.jumpsRemaining = 2,
+        this.canDoubleJump = true,
+
+        this.isSliding = false,
+        this.slideTimer = 0,
+        this.slideDuration = 30,
+        this.slideSpeed = 2.5,
+
+        this.isOnWall = false,
+        this.wallSide = null,
+        this.wallSlideSpeed = 0.5,
+        this.wallJumpCooldown = 0,
+        this.wallJumpDuration = 0,
+        this.isWallJumping = false
 
 
         //Creaitng new images and setting up the sprites
@@ -126,27 +135,52 @@ class Player extends Sprite {
         this.hitBox.position.y = this.position.y + 10
     }
 
+    checkForWallCollision() {
+        let onLeftWall = false;
+        let onRightWall = false;
+
+        for (let i = 0; i < currentLevel.collissionBlocksArray.length; i++) {
+            const currentBlock = currentLevel.collissionBlocksArray[i];
+            
+            if (detectCollission({ obj1: this, obj2: currentBlock })) {
+                if (this.velocity.x > 0) {
+                    onRightWall = true;
+                } else if (this.velocity.x < 0) {
+                    onLeftWall = true;
+                }
+            }
+        }
+
+        if (onRightWall && !this.isGrounded && this.velocity.y > 0) {
+            this.isOnWall = true;
+            this.wallSide = 'right';
+            this.velocity.y = Math.min(this.velocity.y, this.wallSlideSpeed);
+        } else if (onLeftWall && !this.isGrounded && this.velocity.y > 0) {
+            this.isOnWall = true;
+            this.wallSide = 'left';
+            this.velocity.y = Math.min(this.velocity.y, this.wallSlideSpeed);
+        } else {
+            this.isOnWall = false;
+            this.wallSide = null;
+        }
+    }
+
+    updateSlide() {
+        if (this.isSliding) {
+            this.slideTimer--;
+            if (this.slideTimer <= 0) {
+                this.isSliding = false;
+            }
+        }
+    }
+
     //overriding the Sprite Update method 
     update() {
-        //Image visualization
-        // canvasContext.fillStyle= 'rgba(0,255,0,0.3)'
-        // canvasContext.fillRect ( this.position.x, this.position.y, this.width, this.height)
-
-        //Updating camerabox and hitbox with every frame
         this.updateBoxes()
-        // //Camera box visualization
-        // canvasContext.fillStyle = 'rgba(255,0,0,0.2)'
-        // canvasContext.fillRect( this.cameraBox.position.x, this.cameraBox.position.y, this.cameraBox.width, this.cameraBox.height);
 
         this.sides.bottom = this.position.y + this.height;
-        //Drawing the player
         this.draw();
 
-        // //Hitbox visualization
-        // canvasContext.fillStyle = 'rgba(255,0,255,0.5d)'
-        // canvasContext.fillRect( this.hitBox.position.x, this.hitBox.position.y, this.hitBox.width, this.hitBox.height);
-
-        //Animation
         if (this.isAlive)
             this.animate();
         else {
@@ -154,26 +188,42 @@ class Player extends Sprite {
             this.velocity.y = 0
         }
 
+        this.updateSlide();
 
-        //Halt movement on x axis if colliding with map corners
-        //checking one frame in advance (adding velocity)
+        if (this.wallJumpCooldown > 0) {
+            this.wallJumpCooldown--;
+        }
+
+        if (this.wallJumpDuration > 0) {
+            this.wallJumpDuration--;
+            if (this.wallJumpDuration === 0) {
+                this.isWallJumping = false;
+            }
+        }
+
+        if (this.isGrounded) {
+            this.jumpsRemaining = 2;
+        }
+
         if (this.position.x + this.width + this.velocity.x >= currentLevel.mapWidth * TILE_DIM ||
             this.position.x + this.velocity.x <= 0) {
             this.velocity.x = 0;
         }
-        //halt movement on y axis if colliding with map top
+
         if (this.position.y + this.height + this.velocity.y >= currentLevel.mapHeight * TILE_DIM) {
             this.velocity.y = 0;
         }
 
-        //Movement
-        this.position.x += this.velocity.x
+        if (this.isSliding) {
+            this.position.x += this.velocity.x;
+        } else {
+            this.position.x += this.velocity.x
+        }
 
         if (this.velocity.y > 0) {
             this.isGrounded = false;
         }
 
-        //Checking for how much life is left
         this.life = 0;
         this.hearts.forEach(heart => {
             this.life += heart.filled;
@@ -182,16 +232,61 @@ class Player extends Sprite {
             this.setSprite('death');
         }
 
-        //the order of these function calls is imp - do not change
         this.updateBoxes()
         checkForHorizontalCollissions(this);
+        this.checkForWallCollision();
         this.applyGravity();
         this.updateBoxes()
-        this.checkForVerticalCollissions() //has its own function for this 
+        this.checkForVerticalCollissions()
+        this.checkForMovingPlatforms()
+        this.checkForSpikeCollissions()
         this.checkForSlimesCollissions()
+        this.checkForFlyingSlimesCollissions()
+        this.checkForTrackerEnemiesCollissions()
+        this.checkForRangedEnemiesCollissions()
         this.checkForCoinCollection()
 
-        console.log('x ' + this.position.x + ' y ' + this.position.y)
+        if (this.isGrounded) {
+            this.jumpsRemaining = 2;
+        }
+    }
+
+    checkForSpikeCollissions() {
+        for (let i = 0; i < currentLevel.spikesArray.length; i++) {
+            const currentSpike = currentLevel.spikesArray[i];
+            
+            if (detectCollission({ obj1: this.hitBox, obj2: currentSpike.hitBox })) {
+                for (let j = this.hearts.length - 1; j >= 0; j--) {
+                    if (this.hearts[j].filled !== 0) {
+                        while (this.hearts[j].filled !== 0) {
+                            this.hearts[j].hurt();
+                        }
+                    }
+                }
+                this.hurtSound.play();
+                this.setSprite('death');
+                break;
+            }
+        }
+    }
+
+    checkForMovingPlatforms() {
+        for (let i = 0; i < currentLevel.movingPlatformsArray.length; i++) {
+            const currentPlatform = currentLevel.movingPlatformsArray[i];
+            
+            if (currentPlatform.checkPlayerOnTop(this)) {
+                const offset = this.hitBox.position.y - this.position.y + this.hitBox.height;
+                this.position.y = currentPlatform.position.y - offset - 0.02;
+                this.velocity.y = 0;
+                this.isGrounded = true;
+                
+                if (currentPlatform.moveType === 'horizontal') {
+                    this.position.x += currentPlatform.velocity.x;
+                } else if (currentPlatform.moveType === 'vertical') {
+                    this.position.y += currentPlatform.velocity.y;
+                }
+            }
+        }
     }
 
     applyGravity() {
@@ -203,8 +298,17 @@ class Player extends Sprite {
     resurrect() {
         this.coinsCollected = 0;
         this.isAlive = true;
-        
-        //force setting sprite else it won't change if dead
+
+        this.jumpsRemaining = 2;
+        this.canDoubleJump = true;
+        this.isSliding = false;
+        this.slideTimer = 0;
+        this.isOnWall = false;
+        this.wallSide = null;
+        this.wallJumpCooldown = 0;
+        this.wallJumpDuration = 0;
+        this.isWallJumping = false;
+
         this.image = this.sprites.idleLeft.image
         this.numFrames = this.sprites.idleLeft.numFrames
         this.currentFrame = 0
@@ -448,13 +552,184 @@ class Player extends Sprite {
                     this.position.y = currentPlatform.position.y - offset - 0.02 //(small buffer to make sure no further collission blocks are accidentally passed)
                     break
                 }
-                // if(this.velocity.y<0) { //moving upward
-                //     this.velocity.y=0;
-                //     this.position.y = currentPlatform.position.y  + currentPlatform.height + 0.02
-                //     break
-                // }
             }
 
+        }
+    }
+
+    checkForFlyingSlimesCollissions() {
+        for (let i = 0; i < currentLevel.flyingSlimesArray.length; i++) {
+            const currentSlime = currentLevel.flyingSlimesArray[i]
+
+            if (detectCollission({ obj1: this.hitBox, obj2: currentSlime })) {
+
+                if (this.velocity.y > 0 && !this.isGrounded && currentSlime.isAlive && (this.position.y + this.height < currentSlime.position.y + currentSlime.height - 10)) {
+                    currentLevel.flyingSlimesArray[i].setSprite("death")
+                    currentLevel.flyingSlimesArray[i].velocity.x = 0;
+                    currentLevel.flyingSlimesArray[i].hurtSound.play();
+                }
+                else {
+                    switch (currentSlime.direction) {
+                        case 'left':
+                            currentLevel.flyingSlimesArray[i].setSprite("attackLeft");
+                            break;
+                        case 'right':
+                            currentLevel.flyingSlimesArray[i].setSprite("attackRight");
+                            break;
+                    }
+
+                    if (!this.hurting && currentLevel.flyingSlimesArray[i].image != currentLevel.flyingSlimesArray[i].sprites.death.image) {
+                        for (let j = 2; j >= 0; j--) {
+                            if (this.hearts[j].filled !== 0) {
+                                this.hearts[j].hurt();
+                                this.hurting = true;
+                                this.hurtSound.play();
+                                setTimeout(() => {
+                                    this.hurting = false;
+                                }, 500)
+                                
+                                switch (this.direction) {
+                                    case 'left':
+                                        this.setSprite("hurtLeft");
+                                        break;
+                                    case 'right':
+                                        this.setSprite("hurtRight");
+                                        break;
+                                }
+
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    checkForTrackerEnemiesCollissions() {
+        for (let i = 0; i < currentLevel.trackerEnemiesArray.length; i++) {
+            const currentEnemy = currentLevel.trackerEnemiesArray[i]
+
+            if (detectCollission({ obj1: this.hitBox, obj2: currentEnemy })) {
+
+                if (this.velocity.y > 0 && !this.isGrounded && currentEnemy.isAlive && (this.position.y + this.height < currentEnemy.position.y + currentEnemy.height - 10)) {
+                    currentLevel.trackerEnemiesArray[i].setSprite("death")
+                    currentLevel.trackerEnemiesArray[i].velocity.x = 0;
+                    currentLevel.trackerEnemiesArray[i].hurtSound.play();
+                }
+                else {
+                    switch (currentEnemy.direction) {
+                        case 'left':
+                            currentLevel.trackerEnemiesArray[i].setSprite("attackLeft");
+                            break;
+                        case 'right':
+                            currentLevel.trackerEnemiesArray[i].setSprite("attackRight");
+                            break;
+                    }
+
+                    if (!this.hurting && currentLevel.trackerEnemiesArray[i].image != currentLevel.trackerEnemiesArray[i].sprites.death.image) {
+                        for (let j = 2; j >= 0; j--) {
+                            if (this.hearts[j].filled !== 0) {
+                                this.hearts[j].hurt();
+                                this.hurting = true;
+                                this.hurtSound.play();
+                                setTimeout(() => {
+                                    this.hurting = false;
+                                }, 500)
+                                
+                                switch (this.direction) {
+                                    case 'left':
+                                        this.setSprite("hurtLeft");
+                                        break;
+                                    case 'right':
+                                        this.setSprite("hurtRight");
+                                        break;
+                                }
+
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    checkForRangedEnemiesCollissions() {
+        for (let i = 0; i < currentLevel.rangedEnemiesArray.length; i++) {
+            const currentEnemy = currentLevel.rangedEnemiesArray[i]
+
+            if (detectCollission({ obj1: this.hitBox, obj2: currentEnemy })) {
+
+                if (this.velocity.y > 0 && !this.isGrounded && currentEnemy.isAlive && (this.position.y + this.height < currentEnemy.position.y + currentEnemy.height - 10)) {
+                    currentLevel.rangedEnemiesArray[i].setSprite("death")
+                    currentLevel.rangedEnemiesArray[i].velocity.x = 0;
+                    currentLevel.rangedEnemiesArray[i].hurtSound.play();
+                }
+                else {
+                    switch (currentEnemy.direction) {
+                        case 'left':
+                            currentLevel.rangedEnemiesArray[i].setSprite("attackLeft");
+                            break;
+                        case 'right':
+                            currentLevel.rangedEnemiesArray[i].setSprite("attackRight");
+                            break;
+                    }
+
+                    if (!this.hurting && currentLevel.rangedEnemiesArray[i].image != currentLevel.rangedEnemiesArray[i].sprites.death.image) {
+                        for (let j = 2; j >= 0; j--) {
+                            if (this.hearts[j].filled !== 0) {
+                                this.hearts[j].hurt();
+                                this.hurting = true;
+                                this.hurtSound.play();
+                                setTimeout(() => {
+                                    this.hurting = false;
+                                }, 500)
+                                
+                                switch (this.direction) {
+                                    case 'left':
+                                        this.setSprite("hurtLeft");
+                                        break;
+                                    case 'right':
+                                        this.setSprite("hurtRight");
+                                        break;
+                                }
+
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (let j = 0; j < currentEnemy.projectiles.length; j++) {
+                const projectile = currentEnemy.projectiles[j];
+                if (projectile.isActive && projectile.checkPlayerCollision(this)) {
+                    if (!this.hurting) {
+                        for (let k = 2; k >= 0; k--) {
+                            if (this.hearts[k].filled !== 0) {
+                                this.hearts[k].hurt();
+                                this.hurting = true;
+                                this.hurtSound.play();
+                                setTimeout(() => {
+                                    this.hurting = false;
+                                }, 500)
+                                
+                                switch (this.direction) {
+                                    case 'left':
+                                        this.setSprite("hurtLeft");
+                                        break;
+                                    case 'right':
+                                        this.setSprite("hurtRight");
+                                        break;
+                                }
+
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
